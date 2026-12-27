@@ -122,6 +122,16 @@
         <div id="p-points-rules" class="space-y-1.5 text-xs text-slate-600"></div>
       </div>
 
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="award" class="w-4 h-4 text-amber-500"></i> Historial de premios canjeados
+          </h3>
+          <span id="p-history-count" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
+        </div>
+        <div id="p-reward-history" class="space-y-1.5 text-xs"></div>
+      </div>
+
       <a id="wa-contact-btn" href="#" target="_blank" rel="noopener"
         class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-2 transition">
         <i data-lucide="message-circle" class="w-4 h-4 text-emerald-400"></i> Hablar con Jalu Emporio por WhatsApp
@@ -174,7 +184,10 @@
           salesCount: 9,
           goal: 15,
           rewardsClaimed: 1,
-          rewardText: '1 Perfume 50 ml o accesorio gratis'
+          rewardText: '1 Perfume 50 ml o accesorio gratis',
+          rewardHistory: [
+            { date: '2026-12-10T15:00:00.000Z', rewardText: '1x Perfume 50 ml mujer' }
+          ]
         }
       ];
 
@@ -222,6 +235,30 @@
         const claimedNum = Math.max(0, Number(amb.rewardsClaimed) || 0);
         document.getElementById('p-claimed').textContent = `${claimedNum} ${claimedNum === 1 ? 'canje' : 'canjes'}`;
         document.getElementById('p-reward').textContent = amb.rewardText || '1 producto gratis';
+
+        const hist = Array.isArray(amb.rewardHistory) ? amb.rewardHistory : [];
+        const histCountEl = document.getElementById('p-history-count');
+        const histEl = document.getElementById('p-reward-history');
+        if (histCountEl) histCountEl.textContent = `${claimedNum} ${claimedNum === 1 ? 'canje' : 'canjes'}`;
+        if (histEl) {
+          if (hist.length > 0) {
+            histEl.innerHTML = hist.map(h => {
+              const d = h.date ? new Date(h.date) : null;
+              const dTxt = (d && !Number.isNaN(d.getTime()))
+                ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+                : '';
+              const safeTxt = String(h.rewardText || 'Premio').replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+              return `<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50/60 border border-amber-100">
+                <span class="font-medium text-slate-800 truncate">${safeTxt}</span>
+                <span class="text-[11px] text-slate-500 shrink-0">${dTxt}</span>
+              </div>`;
+            }).join('');
+          } else if (claimedNum > 0) {
+            histEl.innerHTML = `<p class="text-[11px] text-slate-500">Llevas <strong>${claimedNum}</strong> ${claimedNum === 1 ? 'premio canjeado' : 'premios canjeados'}. Los próximos canjes aparecerán aquí con su producto y fecha.</p>`;
+          } else {
+            histEl.innerHTML = '<p class="text-[11px] text-slate-400">Aún no has canjeado premios.</p>';
+          }
+        }
 
         const expEl = document.getElementById('p-expiry');
         if (expEl) {
