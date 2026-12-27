@@ -95,6 +95,7 @@
             <span id="p-remaining" class="text-slate-600 font-medium">Te faltan 15 pts</span>
             <span id="p-claimed" class="text-emerald-700 font-semibold"></span>
           </div>
+          <p id="p-expiry" class="hidden text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border"></p>
         </div>
 
         <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-start gap-2.5">
@@ -218,8 +219,31 @@
         document.getElementById('p-goal').textContent = goal;
         document.getElementById('p-bar').style.width = pct + '%';
         document.getElementById('p-remaining').textContent = missing > 0 ? `Te faltan ${missing} pts para tu premio` : '¡Meta alcanzada! Ya puedes pedir tu premio';
-        document.getElementById('p-claimed').textContent = amb.rewardsClaimed > 0 ? `${amb.rewardsClaimed} canjeado(s)` : '';
+        const claimedNum = Math.max(0, Number(amb.rewardsClaimed) || 0);
+        document.getElementById('p-claimed').textContent = `${claimedNum} ${claimedNum === 1 ? 'canje' : 'canjes'}`;
         document.getElementById('p-reward').textContent = amb.rewardText || '1 producto gratis';
+
+        const expEl = document.getElementById('p-expiry');
+        if (expEl) {
+          if (amb.pointsExpiryDate) {
+            const expD = new Date(amb.pointsExpiryDate + 'T23:59:59');
+            const daysLeft = Math.ceil((expD.getTime() - Date.now()) / 86400000);
+            const expFmt = amb.pointsExpiryDate.split('-').reverse().join('/');
+            expEl.classList.remove('hidden', 'bg-rose-50', 'text-rose-700', 'border-rose-200', 'bg-amber-50', 'text-amber-800', 'border-amber-200', 'bg-slate-100', 'text-slate-600', 'border-slate-200');
+            if (daysLeft < 0) {
+              expEl.textContent = `Tus puntos vencieron el ${expFmt}. Contáctanos para renovar tu meta.`;
+              expEl.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200');
+            } else if (daysLeft <= 14) {
+              expEl.textContent = `¡Atención! Tus puntos vencen el ${expFmt} (en ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}).`;
+              expEl.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+            } else {
+              expEl.textContent = `Vigencia de puntos hasta el ${expFmt}.`;
+              expEl.classList.add('bg-slate-100', 'text-slate-600', 'border-slate-200');
+            }
+          } else {
+            expEl.classList.add('hidden');
+          }
+        }
 
         let benefit = '';
         if (amb.discountType === 'tiered') {
