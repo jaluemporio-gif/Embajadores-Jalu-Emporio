@@ -338,6 +338,8 @@
       document.getElementById('login-form').addEventListener('submit', async e => {
         e.preventDefault();
         const errEl = document.getElementById('login-error');
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const origBtnTxt = submitBtn ? submitBtn.textContent : 'Ver mis puntos';
         errEl.classList.add('hidden');
         const emailEl = document.getElementById('amb-login-email');
         const codeEl = document.getElementById('amb-login-code');
@@ -345,9 +347,35 @@
         const code = normalizeCode(codeEl.value);
         emailEl.value = email;
         codeEl.value = code;
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Verificando...';
+        }
+        try {
+          if (firebaseReadyPromise) await firebaseReadyPromise;
+          if (isDemo && db) {
+            const retrySnap = await db.collection('catalog').limit(1).get();
+            if (!retrySnap.empty) {
+              const data = retrySnap.docs[0].data() || {};
+              if (Array.isArray(data.ambassadors) && data.ambassadors.length > 0) {
+                ambassadors = data.ambassadors;
+                isDemo = false;
+                document.getElementById('demo-banner')?.classList.add('hidden');
+              }
+            }
+          }
+        } catch (err) {}
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origBtnTxt;
+        }
+
         const match = await findAmbassador(email, code);
         if (!match) {
-          errEl.textContent = 'Correo o código incorrecto (o el embajador no tiene correo asignado en el POS).';
+          errEl.textContent = isDemo
+            ? 'No se pudo conectar a la nube todavía (modo demostración activo). Revisa tu internet, recarga la página e intenta de nuevo.'
+            : 'Correo o código incorrecto (o el embajador no tiene correo asignado en el POS).';
           errEl.classList.remove('hidden');
           return;
         }
@@ -405,7 +433,7 @@
         if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
       }
 
-      initFirebase();
+      const firebaseReadyPromise = initFirebase();
     })();
   </script>
 </body>
